@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diárias iWof</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#E8458B">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diárias iWof">
+<style>
+:root{--bg:#f4f6f9;--cd:#fff;--tx:#1b1f24;--mut:#667085;--bd:#dde1e7;--ac:#2f6fed;--ok:#14803c;--bad:#c62828;--okb:#dff3e6;--pvb:#e7eefc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--cd:#1b2027;--tx:#e8eaed;--mut:#9aa3af;--bd:#2c333d;--ac:#6c9bff;--ok:#4cc77a;--bad:#ff7b7b;--okb:#17331f;--pvb:#1c2a45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111418;--cd:#1b2027;--tx:#e8eaed;--mut:#9aa3af;--bd:#2c333d;--ac:#6c9bff;--ok:#4cc77a;--bad:#ff7b7b;--okb:#17331f;--pvb:#1c2a45;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:12px}
+h1{font-size:19px;margin:0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 10px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tabs button{background:var(--cd);color:var(--tx);border:1px solid var(--bd)}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.hero .card{margin:0}.hero small{color:var(--mut);display:block}.hero b{font-size:24px}
+label{display:block;font-size:12px;color:var(--mut)}
+input,select,textarea{width:100%;padding:7px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-top:3px}
+input[type=checkbox]{width:20px;height:20px;margin:0}
+input:disabled{opacity:.4}
+button{padding:8px 13px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:#fff;font:inherit;cursor:pointer}
+button.s{background:transparent;color:var(--ac)}button.x{background:transparent;color:var(--bad);border-color:var(--bd);padding:5px 9px}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}
+th{font-size:12px;color:var(--mut);text-align:left;padding:4px}td{padding:3px}
+td input,td select{margin:0;padding:6px}
+.r{text-align:right;white-space:nowrap}
+.sm td,.sm th{padding:6px 4px;border-bottom:1px solid var(--bd)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ok)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:11px;color:var(--mut);text-align:center}
+.day{min-height:62px;border:1px solid var(--bd);border-radius:8px;padding:3px;cursor:pointer;overflow:hidden}
+.day.sel{outline:2px solid var(--ac)}.day b{font-size:11px;color:var(--mut)}
+.chip{font-size:10px;line-height:1.2;background:var(--pvb);border-radius:4px;padding:2px 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.done{background:var(--okb);color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px}.row>*{flex:1;min-width:120px}.row button{flex:none}
+.hid{display:none}.mut{color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>Dashboard iWof</h1>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="month" id="mes" style="width:auto;margin:0"><button class="s" id="np">Iniciar novo período</button><span id="npq" class="hid"><button id="npy">Confirmar</button> <button class="s" id="npn">Cancelar</button></span></div></div>
+<div class="tabs"><button data-tab="painel" class="on">Painel</button><button data-tab="lanc">Lançamentos</button><button data-tab="cad">Cadastros</button><button data-tab="cfg">Config e dados</button></div>
+
+<section id="t-painel">
+<div class="hero" id="hero"></div>
+<div class="card"><h2>Calendário</h2><div class="cal" id="cal"></div>
+<p class="mut">Toque no dia para adicionar. Toque na diária para marcar como concluída. Azul = prevista, verde = concluída.</p>
+<div class="row hid" id="addbar"><div><label id="addlbl"></label><select id="addsel"></select></div><button id="addgo">Adicionar</button></div></div>
+<div class="card"><h2>Resumo (DRE)</h2><div class="sc"><table class="sm" id="dre"></table></div></div>
+</section>
+
+<section id="t-lanc" class="hid"><div class="card"><h2>Diárias do período</h2><div class="sc"><table><thead><tr><th>Data</th><th>Diária (do cadastro)</th><th>Valor R$</th><th>Ajuste do transporte (±R$)</th><th class="r">Custo de transporte</th><th>Concluída</th><th></th></tr></thead><tbody id="lrows"></tbody></table></div><div class="row"><button class="s" id="addl">+ Diária</button></div><p class="mut">O custo de transporte já vem do plano da diária (ida e volta). Use o ajuste para somar ou subtrair a diferença do dia, por exemplo −1,60 se o 99 saiu mais barato que a passagem, ou +4,50 se saiu mais caro. Marque “Concluída” quando fizer o serviço.</p></div></section>
+
+<section id="t-cad" class="hid">
+<div class="card"><h2>Passagens</h2><div id="cpass"></div><div class="row"><button class="s" data-add="pass">+ Passagem</button></div></div>
+<div class="card"><h2>Planos de deslocamento (qtd. de passagens por trajeto)</h2><div class="sc" id="cplan"></div><div class="row"><button class="s" data-add="plano">+ Plano</button></div></div>
+<div class="card"><h2>Gastos e compromissos (mensais)</h2><div class="sc" id="cgas"></div><div class="row"><button class="s" data-add="gasto">+ Gasto</button></div><p class="mut">“% que você paga” é a sua parte do valor (ex.: energia 60%). Marque “Guardado” nos itens que são poupança ou investimento: eles entram no total guardado.</p></div>
+<div class="card"><h2>Diárias modelo</h2><div class="sc" id="cdias"></div><div class="row"><button class="s" data-add="dia">+ Diária modelo</button></div></div>
+</section>
+
+<section id="t-cfg" class="hid">
+<div class="card"><h2>Regras do iWof</h2><div class="g" id="cfgg"></div><p class="mut">Despesas (internet, energia, reserva…) ficam em Cadastros, em “Gastos e compromissos”.</p></div>
+<div class="card"><h2>Histórico de períodos</h2><div class="sc"><table class="sm" id="hist"></table></div></div>
+<div class="card"><h2>Backup, exportar e importar</h2><div class="row"><button class="s" id="ex1">Exportar período atual</button><button class="s" id="ex2">Exportar tudo</button><button id="imp">Importar</button></div>
+<textarea id="bk" rows="6" placeholder="Exporte e copie o texto, ou cole aqui um backup e toque em Importar"></textarea><p class="mut" id="bkm"></p></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const R=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,8),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const WD=['seg','ter','qua','qui','sex','sáb','dom'];
+function DEF(){const t=new Date();return{cfg:{taxaApp:19.99,diasApp:30,saque:6,ultimaTaxa:''},gastos:[{id:'gr',n:'Reserva para investimento',v:200,pct:100,res:true},{id:'gi',n:'Assinatura de internet',v:130,pct:100},{id:'ge2',n:'Conta de energia',v:250,pct:60}],
+pass:[{id:'pn',n:'Natal',p:5.2},{id:'pe',n:'Extremoz',p:6},{id:'pp',n:'Parnamirim',p:6}],
+planos:[{id:'gn',n:'Grande Natal',c:{pn:1}},{id:'ge',n:'Extremoz',c:{pe:1}},{id:'em',n:'Emaús',c:{pn:1,pp:1}}],
+dias:[['Estoque CD Iskisita','em'],['Depósito Mar Vermelho 06','gn'],['Repositor Mar Vermelho 06','gn'],['Estoque Natal Service','gn'],['Balconista Rede Potiguar Extremoz','ge']].map(d=>({id:uid(),n:d[0],t:59.74,plano:d[1]})),
+per:{mes:t.getFullYear()+'-'+pad(t.getMonth()+1),lanc:[]},hist:[]}}
+let S=null;try{S=JSON.parse(localStorage.getItem('iwofdash'))}catch(e){}
+function migr(){if(!S.gastos){const c=S.cfg;S.gastos=[{id:'gr',n:'Reserva para investimento',v:c.reserva??200,pct:100,res:true},{id:'gi',n:'Assinatura de internet',v:c.net??130,pct:100},{id:'ge2',n:'Conta de energia',v:c.energiaConta??250,pct:c.energiaPct??60}]}
+S.per.lanc.forEach(l=>{if(l.modo!==undefined){if(!l.dia){const m=S.dias.find(d=>d.n===l.nome);if(m)l.dia=m.id}if(l.modo==='99'){const p=S.planos.find(x=>x.id===l.plano),b=p?2*sum(S.pass,x=>(p.c[x.id]||0)*x.p):0;l.aj=Math.round(((+l.c99||0)-b)*100)/100}delete l.modo;delete l.c99}})}
+if(!S||!S.cfg)S=DEF();migr();
+let sel='',tab='painel';
+const save=()=>{try{localStorage.setItem('iwofdash',JSON.stringify(S))}catch(e){}};
+const gv=g=>(+g.v||0)*(g.pct===undefined?100:(+g.pct||0))/100;
+const pc=id=>{const p=S.planos.find(x=>x.id===id);return p?sum(S.pass,x=>(p.c[x.id]||0)*x.p):0};
+const dm=l=>S.dias.find(d=>d.id===l.dia);
+const lc=l=>2*pc(dm(l)?dm(l).plano:l.plano)+(+l.aj||0);
+function fees(list,last){const s=new Set(),n=S.cfg.diasApp;let l=last?new Date(last+'T00:00'):null;
+[...list].filter(x=>x.data).sort((a,b)=>a.data<b.data?-1:1).forEach(x=>{const d=new Date(x.data+'T00:00');if(!l||(d-l)/864e5>=n){s.add(x.id);l=d}});return s}
+function calc(list){const c=S.cfg,f=fees(list,c.ultimaTaxa),bruto=sum(list,l=>+l.valor||0),taxa=f.size*c.taxaApp,saldo=bruto-taxa,saque=Math.max(saldo,0)*c.saque/100,rec=saldo-saque,pass=sum(list,lc),liq=rec-pass,desp=sum(S.gastos,gv),rs=sum(S.gastos.filter(g=>g.res),gv),sobra=liq-desp;
+return{n:list.length,bruto,taxa,saque,rec,pass,liq,desp,sobra,gua:sobra+rs}}
+const cl=v=>v<0?'neg':'pos';
+function summary(){const L=S.per.lanc,d=L.filter(l=>l.done),P=calc(L),Z=calc(d),pct=L.length?100*d.length/L.length:0;
+$('hero').innerHTML=`<div class="card"><small>Líquido realizado</small><b class="${cl(Z.liq)}">${R(Z.liq)}</b><small>previsto ${R(P.liq)}</small></div>
+<div class="card"><small>Total guardado (com reserva)</small><b class="${cl(Z.gua)}">${R(Z.gua)}</b><small>previsto ${R(P.gua)}</small></div>
+<div class="card"><small>Diárias concluídas</small><b>${d.length} / ${L.length}</b><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+const c=S.cfg,rows=[['Diárias','n',0,1],['Total bruto','bruto'],['(−) Taxa do app','taxa'],['(−) Taxa de saque ('+c.saque+'%)','saque'],['Recebido do iWof','rec'],['(−) Passagens','pass'],['Líquido antes das despesas','liq',1],...S.gastos.map(g=>['(−) '+esc(g.n)+(g.pct!==undefined&&+g.pct!==100?' ('+g.pct+'%)':''),'g:'+g.id]),['Sobra livre','sobra',1],['Total guardado','gua',1]];
+const v=(o,k)=>k.slice(0,2)==='g:'?gv(S.gastos.find(g=>g.id===k.slice(2))||{}):o[k];
+$('dre').innerHTML='<tr><th></th><th class="r">Previsto</th><th class="r">Realizado</th></tr>'+rows.map(([a,k,b,i])=>{const f=x=>i?x:R(x),g=o=>{const x=v(o,k);return `<td class="r ${b?cl(x):''}">${i?x:R(x)}</td>`};return `<tr style="${b?'font-weight:700':''}"><td>${a}</td>${g(P)}${g(Z)}</tr>`}).join('');
+document.querySelectorAll('[data-cost]').forEach(e=>{const l=L.find(x=>x.id===e.dataset.cost);if(l)e.textContent=R(lc(l))});
+document.querySelectorAll('[data-plc]').forEach(e=>e.textContent=R(pc(e.dataset.plc)*2));
+document.querySelectorAll('[data-gc]').forEach(e=>{const g=S.gastos.find(x=>x.id===e.dataset.gc);if(g)e.textContent=R(gv(g))})}
+function cal(){const[y,m]=S.per.mes.split('-').map(Number),n=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7;
+let h=WD.map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(off);
+for(let d=1;d<=n;d++){const iso=S.per.mes+'-'+pad(d);h+=`<div class="day${sel===iso?' sel':''}" data-d="${iso}"><b>${d}</b>${S.per.lanc.filter(l=>l.data===iso).map(l=>`<div class="chip${l.done?' done':''}" data-t="${l.id}">${l.done?'✓ ':''}${esc(dm(l)?dm(l).n:l.nome)}</div>`).join('')}</div>`}
+$('cal').innerHTML=h;$('addbar').classList.toggle('hid',!sel);if(sel){$('addlbl').textContent='Adicionar em '+sel.split('-').reverse().join('/');$('addsel').innerHTML=S.dias.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join('')}}
+const popt=(cur)=>S.planos.map(p=>`<option value="${p.id}"${p.id===cur?' selected':''}>${esc(p.n)}</option>`).join('');
+function lancR(){S.per.lanc.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
+const dopt=l=>(dm(l)?'':'<option value="">— escolha —</option>')+S.dias.map(d=>`<option value="${d.id}"${d.id===l.dia?' selected':''}>${esc(d.n)}</option>`).join('');
+$('lrows').innerHTML=S.per.lanc.map((l,i)=>`<tr><td><input type="date" data-a="lanc" data-i="${i}" data-k="data" value="${l.data}"></td><td><select data-a="lanc" data-i="${i}" data-k="dia">${dopt(l)}</select></td><td><input type="number" step="0.01" data-a="lanc" data-i="${i}" data-k="valor" value="${l.valor}"></td><td><input type="number" step="0.01" data-a="lanc" data-i="${i}" data-k="aj" value="${l.aj||0}"></td><td class="r" data-cost="${l.id}"></td><td><input type="checkbox" data-a="lanc" data-i="${i}" data-k="done"${l.done?' checked':''}></td><td><button class="x" data-del="lanc:${i}">✕</button></td></tr>`).join('')}
+function cadR(){const ia=(a,i,k,v,t,st)=>`<input ${t==='number'?'type="number" step="0.01"':''} data-a="${a}" data-i="${i}" data-k="${k}" value="${esc(v)}" ${st||''}>`;
+$('cpass').innerHTML='<div class="g">'+S.pass.map((p,i)=>`<div style="display:flex;gap:6px">${ia('pass',i,'n',p.n)}${ia('pass',i,'p',p.p,'number')}<button class="x" data-del="pass:${i}">✕</button></div>`).join('')+'</div>';
+$('cplan').innerHTML='<table class="sm"><tr><th>Plano</th>'+S.pass.map(p=>`<th>${esc(p.n)}</th>`).join('')+'<th class="r">Ida e volta</th><th></th></tr>'+S.planos.map((p,i)=>`<tr><td>${ia('planos',i,'n',p.n)}</td>${S.pass.map(x=>`<td><input type="number" min="0" data-pl="${i}" data-pid="${x.id}" value="${p.c[x.id]||0}" style="width:60px"></td>`).join('')}<td class="r" data-plc="${p.id}"></td><td><button class="x" data-del="planos:${i}">✕</button></td></tr>`).join('')+'</table>';
+$('cdias').innerHTML='<table class="sm"><tr><th>Diária</th><th>Ticket</th><th>Plano</th><th></th></tr>'+S.dias.map((d,i)=>`<tr><td>${ia('dias',i,'n',d.n)}</td><td>${ia('dias',i,'t',d.t,'number')}</td><td><select data-a="dias" data-i="${i}" data-k="plano">${popt(d.plano)}</select></td><td><button class="x" data-del="dias:${i}">✕</button></td></tr>`).join('')+'</table>';
+$('cgas').innerHTML='<table class="sm"><tr><th>Gasto</th><th>Valor mensal</th><th>% que você paga</th><th>Guardado</th><th class="r">Sua parte</th><th></th></tr>'+S.gastos.map((g,i)=>`<tr><td>${ia('gastos',i,'n',g.n)}</td><td>${ia('gastos',i,'v',g.v,'number')}</td><td>${ia('gastos',i,'pct',g.pct===undefined?100:g.pct,'number')}</td><td><input type="checkbox" data-a="gastos" data-i="${i}" data-k="res"${g.res?' checked':''}></td><td class="r" data-gc="${g.id}"></td><td><button class="x" data-del="gastos:${i}">✕</button></td></tr>`).join('')+'</table>'}
+const CF=[['taxaApp','Taxa do app (R$)'],['diasApp','Validade da taxa (dias)'],['saque','Taxa de saque (%)'],];
+function cfgR(){$('cfgg').innerHTML=CF.map(([k,l])=>`<label>${l}<input type="number" step="0.01" data-cf="${k}" value="${S.cfg[k]}"></label>`).join('')+`<label>Data da última taxa do app<input type="date" data-cf="ultimaTaxa" value="${S.cfg.ultimaTaxa}"></label>`;
+$('hist').innerHTML='<tr><th>Período</th><th class="r">Concluídas</th><th class="r">Líquido</th><th class="r">Guardado</th></tr>'+(S.hist.length?S.hist.map(h=>`<tr><td>${h.mes}</td><td class="r">${h.res.n}/${h.lanc.length}</td><td class="r">${R(h.res.liq)}</td><td class="r">${R(h.res.gua)}</td></tr>`).join(''):'<tr><td colspan="4" class="mut">Nenhum período arquivado ainda.</td></tr>')}
+function all(){$('mes').value=S.per.mes;lancR();cadR();cfgR();cal();summary();save()}
+function light(){save();summary();cal()}
+function tabs(t){tab=t;if(t==='lanc'){lancR();summary()}['painel','lanc','cad','cfg'].forEach(x=>{$('t-'+x).classList.toggle('hid',x!==t)});document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
+const arr=n=>n==='lanc'?S.per.lanc:S[n];
+document.addEventListener('input',e=>{const t=e.target;
+if(t.id==='mes'){if(t.value){S.per.mes=t.value;sel='';light()}return}
+if(t.dataset.cf){S.cfg[t.dataset.cf]=t.type==='date'?t.value:(+t.value||0);light()}
+else if(t.dataset.pl!==undefined){S.planos[t.dataset.pl].c[t.dataset.pid]=+t.value||0;light()}
+else if(t.dataset.a){const o=arr(t.dataset.a)[t.dataset.i],k=t.dataset.k;o[k]=t.type==='checkbox'?t.checked:t.type==='number'?(+t.value||0):t.value;
+if(k==='dia'&&t.dataset.a==='lanc'){const m=dm(o);if(m){o.valor=m.t;o.nome=m.n;o.plano=m.plano}lancR()}if(k==='done')lancR();light()}});
+document.addEventListener('click',e=>{const t=e.target,c=t.closest('[data-t]');
+if(t.dataset.tab)return tabs(t.dataset.tab);
+if(t.dataset.del){const[a,i]=t.dataset.del.split(':');arr(a).splice(+i,1);return all()}
+if(t.dataset.add){const a=t.dataset.add;if(a==='pass')S.pass.push({id:uid(),n:'Nova',p:0});if(a==='plano')S.planos.push({id:uid(),n:'Novo plano',c:{}});if(a==='gasto')S.gastos.push({id:uid(),n:'Novo gasto',v:0,pct:100});if(a==='dia')S.dias.push({id:uid(),n:'Nova diária',t:59.74,plano:S.planos[0]?S.planos[0].id:''});return all()}
+if(c){const l=S.per.lanc.find(x=>x.id===c.dataset.t);l.done=!l.done;lancR();return light()}
+const d=t.closest('[data-d]');if(d){sel=d.dataset.d;return cal()}
+switch(t.id){
+case'addgo':{const m=S.dias.find(x=>x.id===$('addsel').value);if(m&&sel){S.per.lanc.push({id:uid(),data:sel,dia:m.id,nome:m.n,plano:m.plano,valor:m.t,aj:0,done:false});lancR();light()}break}
+case'addl':{const m=S.dias[0]||{};S.per.lanc.push({id:uid(),data:S.per.mes+'-01',dia:m.id,nome:m.n||'',plano:m.plano||'',valor:m.t??59.74,aj:0,done:false});all();break}
+case'np':$('npq').classList.remove('hid');t.classList.add('hid');break;
+case'npn':$('npq').classList.add('hid');$('np').classList.remove('hid');break;
+case'npy':{const dn=S.per.lanc.filter(l=>l.done),f=fees(dn,S.cfg.ultimaTaxa),ds=dn.filter(l=>f.has(l.id)).map(l=>l.data).sort();
+S.hist.push({mes:S.per.mes,lanc:S.per.lanc,res:calc(dn)});if(ds.length)S.cfg.ultimaTaxa=ds[ds.length-1];
+const[y,m]=S.per.mes.split('-').map(Number),n=new Date(y,m,1);S.per={mes:n.getFullYear()+'-'+pad(n.getMonth()+1),lanc:[]};sel='';
+$('npq').classList.add('hid');$('np').classList.remove('hid');all();tabs('painel');break}
+case'ex1':case'ex2':$('bk').value=JSON.stringify(t.id==='ex1'?{per:S.per}:S);$('bk').select();$('bkm').textContent='Copie o texto acima e guarde em um lugar seguro.';break;
+case'imp':try{const j=JSON.parse($('bk').value);if(j.cfg&&j.per){S=j;migr();$('bkm').textContent='Backup completo importado.'}else if(j.per&&j.per.lanc){S.per=j.per;$('bkm').textContent='Período importado.'}else throw 0;sel='';all()}catch(x){$('bkm').textContent='Texto inválido. Cole um backup exportado por este app.'}}});
+all();
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
