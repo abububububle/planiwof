@@ -49,6 +49,37 @@ td input,td select{margin:0;padding:6px}
 .chip.done{background:var(--okb);color:var(--ok)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px}.row>*{flex:1;min-width:120px}.row button{flex:none}
 .hid{display:none}.mut{color:var(--mut);font-size:12px}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd)}
+table td input{min-width:0}
+@media(max-width:700px){
+main{padding:10px 10px 92px}
+input,select,textarea,button{font-size:16px}
+input,select,textarea{padding:10px}
+button{min-height:44px}
+input[type=checkbox]{width:28px;height:28px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--cd);border-top:1px solid var(--bd);gap:4px}
+.tabs button{flex:1;border:0;background:transparent;padding:6px 2px;font-size:12px;min-height:48px;white-space:nowrap}
+.tabs button.on{background:var(--pvb);color:var(--ac)}
+.hero{grid-template-columns:1fr 1fr}.hero .card:nth-child(3){grid-column:1/-1}.hero b{font-size:21px}
+.sc{overflow:visible}
+.sm:not(.rs){min-width:0}
+table.rs,table.rs tbody{display:block;min-width:0}
+table.rs thead,table.rs tr:has(th){display:none}
+table.rs tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;margin-bottom:8px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+table.rs td{display:block;padding:0;text-align:left}
+table.rs td::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+table.rs td.nl::before{display:none}
+table.rs td.full{grid-column:1/-1}table.rs td.first{order:-1}
+table.rs td.r{text-align:left}
+table.rs td input[style]{width:100%!important}
+table.rs td input,table.rs td select{background:var(--cd)}
+table.rs button[data-del]{width:100%}
+table.rs button[data-del]::after{content:" Remover"}
+#cpass .g{grid-template-columns:1fr}
+.day{min-height:50px}.day b{display:block;font-size:12px}
+.chip{font-size:0;width:9px;height:9px;padding:0;border-radius:50%;display:inline-block;margin:2px 2px 0 0;background:var(--ac);pointer-events:none}
+.chip.done{background:var(--ok)}
+}
 </style>
 </head>
 <body>
@@ -59,13 +90,14 @@ td input,td select{margin:0;padding:6px}
 
 <section id="t-painel">
 <div class="hero" id="hero"></div>
-<div class="card"><h2>Calendário</h2><div class="cal" id="cal"></div>
-<p class="mut">Toque no dia para adicionar. Toque na diária para marcar como concluída. Azul = prevista, verde = concluída.</p>
+<div class="card hid" id="hoje"></div>
+<div class="card"><h2>Calendário</h2><div class="cal" id="cal"></div><div id="dayp"></div>
+<p class="mut">Toque no dia para ver, adicionar e concluir diárias. Azul = prevista, verde = concluída.</p>
 <div class="row hid" id="addbar"><div><label id="addlbl"></label><select id="addsel"></select></div><button id="addgo">Adicionar</button></div></div>
 <div class="card"><h2>Resumo (DRE)</h2><div class="sc"><table class="sm" id="dre"></table></div></div>
 </section>
 
-<section id="t-lanc" class="hid"><div class="card"><h2>Diárias do período</h2><div class="sc"><table><thead><tr><th>Data</th><th>Diária (do cadastro)</th><th>Valor R$</th><th>Ajuste do transporte (±R$)</th><th class="r">Custo de transporte</th><th>Concluída</th><th></th></tr></thead><tbody id="lrows"></tbody></table></div><div class="row"><button class="s" id="addl">+ Diária</button></div><p class="mut">O custo de transporte já vem do plano da diária (ida e volta). Use o ajuste para somar ou subtrair a diferença do dia, por exemplo −1,60 se o 99 saiu mais barato que a passagem, ou +4,50 se saiu mais caro. Marque “Concluída” quando fizer o serviço.</p></div></section>
+<section id="t-lanc" class="hid"><div class="card"><h2>Diárias do período</h2><div class="sc"><table class="rs"><thead><tr><th>Data</th><th>Diária (do cadastro)</th><th>Valor R$</th><th>Ajuste do transporte (±R$)</th><th class="r">Custo de transporte</th><th>Concluída</th><th></th></tr></thead><tbody id="lrows"></tbody></table></div><div class="row"><button class="s" id="addl">+ Diária</button></div><p class="mut">O custo de transporte já vem do plano da diária (ida e volta). Use o ajuste para somar ou subtrair a diferença do dia, por exemplo −1,60 se o 99 saiu mais barato que a passagem, ou +4,50 se saiu mais caro. Marque “Concluída” quando fizer o serviço.</p></div></section>
 
 <section id="t-cad" class="hid">
 <div class="card"><h2>Passagens</h2><div id="cpass"></div><div class="row"><button class="s" data-add="pass">+ Passagem</button></div></div>
@@ -120,21 +152,26 @@ document.querySelectorAll('[data-gc]').forEach(e=>{const g=S.gastos.find(x=>x.id
 function cal(){const[y,m]=S.per.mes.split('-').map(Number),n=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7;
 let h=WD.map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(off);
 for(let d=1;d<=n;d++){const iso=S.per.mes+'-'+pad(d);h+=`<div class="day${sel===iso?' sel':''}" data-d="${iso}"><b>${d}</b>${S.per.lanc.filter(l=>l.data===iso).map(l=>`<div class="chip${l.done?' done':''}" data-t="${l.id}">${l.done?'✓ ':''}${esc(dm(l)?dm(l).n:l.nome)}</div>`).join('')}</div>`}
-$('cal').innerHTML=h;$('addbar').classList.toggle('hid',!sel);if(sel){$('addlbl').textContent='Adicionar em '+sel.split('-').reverse().join('/');$('addsel').innerHTML=S.dias.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join('')}}
+$('cal').innerHTML=h;$('dayp').innerHTML=sel?'<h2 style="margin-top:12px">'+sel.split('-').reverse().join('/')+'</h2>'+(dl(S.per.lanc.filter(l=>l.data===sel))||'<p class="mut">Nenhuma diária neste dia.</p>'):'';$('addbar').classList.toggle('hid',!sel);if(sel){$('addlbl').textContent='Adicionar em '+sel.split('-').reverse().join('/');$('addsel').innerHTML=S.dias.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join('')}}
 const popt=(cur)=>S.planos.map(p=>`<option value="${p.id}"${p.id===cur?' selected':''}>${esc(p.n)}</option>`).join('');
 function lancR(){S.per.lanc.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
 const dopt=l=>(dm(l)?'':'<option value="">— escolha —</option>')+S.dias.map(d=>`<option value="${d.id}"${d.id===l.dia?' selected':''}>${esc(d.n)}</option>`).join('');
-$('lrows').innerHTML=S.per.lanc.map((l,i)=>`<tr><td><input type="date" data-a="lanc" data-i="${i}" data-k="data" value="${l.data}"></td><td><select data-a="lanc" data-i="${i}" data-k="dia">${dopt(l)}</select></td><td><input type="number" step="0.01" data-a="lanc" data-i="${i}" data-k="valor" value="${l.valor}"></td><td><input type="number" step="0.01" data-a="lanc" data-i="${i}" data-k="aj" value="${l.aj||0}"></td><td class="r" data-cost="${l.id}"></td><td><input type="checkbox" data-a="lanc" data-i="${i}" data-k="done"${l.done?' checked':''}></td><td><button class="x" data-del="lanc:${i}">✕</button></td></tr>`).join('')}
+$('lrows').innerHTML=S.per.lanc.map((l,i)=>`<tr><td data-l="Data"><input type="date" data-a="lanc" data-i="${i}" data-k="data" value="${l.data}"></td><td class="full first" data-l="Diária"><select data-a="lanc" data-i="${i}" data-k="dia">${dopt(l)}</select></td><td data-l="Valor R$"><input type="number" step="0.01" data-a="lanc" data-i="${i}" data-k="valor" value="${l.valor}"></td><td data-l="Ajuste do transporte (±R$)"><div style="display:flex;gap:4px"><input type="number" step="0.01" data-a="lanc" data-i="${i}" data-k="aj" value="${l.aj||0}"><button class="s" data-neg="${i}" title="Inverter sinal">±</button></div></td><td class="r" data-l="Custo de transporte" data-cost="${l.id}"></td><td data-l="Concluída"><input type="checkbox" data-a="lanc" data-i="${i}" data-k="done"${l.done?' checked':''}></td><td class="full nl"><button class="x" data-del="lanc:${i}">✕</button></td></tr>`).join('')}
 function cadR(){const ia=(a,i,k,v,t,st)=>`<input ${t==='number'?'type="number" step="0.01"':''} data-a="${a}" data-i="${i}" data-k="${k}" value="${esc(v)}" ${st||''}>`;
 $('cpass').innerHTML='<div class="g">'+S.pass.map((p,i)=>`<div style="display:flex;gap:6px">${ia('pass',i,'n',p.n)}${ia('pass',i,'p',p.p,'number')}<button class="x" data-del="pass:${i}">✕</button></div>`).join('')+'</div>';
-$('cplan').innerHTML='<table class="sm"><tr><th>Plano</th>'+S.pass.map(p=>`<th>${esc(p.n)}</th>`).join('')+'<th class="r">Ida e volta</th><th></th></tr>'+S.planos.map((p,i)=>`<tr><td>${ia('planos',i,'n',p.n)}</td>${S.pass.map(x=>`<td><input type="number" min="0" data-pl="${i}" data-pid="${x.id}" value="${p.c[x.id]||0}" style="width:60px"></td>`).join('')}<td class="r" data-plc="${p.id}"></td><td><button class="x" data-del="planos:${i}">✕</button></td></tr>`).join('')+'</table>';
-$('cdias').innerHTML='<table class="sm"><tr><th>Diária</th><th>Ticket</th><th>Plano</th><th></th></tr>'+S.dias.map((d,i)=>`<tr><td>${ia('dias',i,'n',d.n)}</td><td>${ia('dias',i,'t',d.t,'number')}</td><td><select data-a="dias" data-i="${i}" data-k="plano">${popt(d.plano)}</select></td><td><button class="x" data-del="dias:${i}">✕</button></td></tr>`).join('')+'</table>';
-$('cgas').innerHTML='<table class="sm"><tr><th>Gasto</th><th>Valor mensal</th><th>% que você paga</th><th>Guardado</th><th class="r">Sua parte</th><th></th></tr>'+S.gastos.map((g,i)=>`<tr><td>${ia('gastos',i,'n',g.n)}</td><td>${ia('gastos',i,'v',g.v,'number')}</td><td>${ia('gastos',i,'pct',g.pct===undefined?100:g.pct,'number')}</td><td><input type="checkbox" data-a="gastos" data-i="${i}" data-k="res"${g.res?' checked':''}></td><td class="r" data-gc="${g.id}"></td><td><button class="x" data-del="gastos:${i}">✕</button></td></tr>`).join('')+'</table>'}
+$('cplan').innerHTML='<table class="sm rs"><tr><th>Plano</th>'+S.pass.map(p=>`<th>${esc(p.n)}</th>`).join('')+'<th class="r">Ida e volta</th><th></th></tr>'+S.planos.map((p,i)=>`<tr><td class="full" data-l="Plano">${ia('planos',i,'n',p.n)}</td>${S.pass.map(x=>`<td data-l="${esc(x.n)}"><input type="number" min="0" data-pl="${i}" data-pid="${x.id}" value="${p.c[x.id]||0}" style="width:60px"></td>`).join('')}<td class="r" data-l="Ida e volta" data-plc="${p.id}"></td><td class="full nl"><button class="x" data-del="planos:${i}">✕</button></td></tr>`).join('')+'</table>';
+$('cdias').innerHTML='<table class="sm rs"><tr><th>Diária</th><th>Ticket</th><th>Plano</th><th></th></tr>'+S.dias.map((d,i)=>`<tr><td class="full" data-l="Diária">${ia('dias',i,'n',d.n)}</td><td data-l="Ticket">${ia('dias',i,'t',d.t,'number')}</td><td data-l="Plano"><select data-a="dias" data-i="${i}" data-k="plano">${popt(d.plano)}</select></td><td class="full nl"><button class="x" data-del="dias:${i}">✕</button></td></tr>`).join('')+'</table>';
+$('cgas').innerHTML='<table class="sm rs"><tr><th>Gasto</th><th>Valor mensal</th><th>% que você paga</th><th>Guardado</th><th class="r">Sua parte</th><th></th></tr>'+S.gastos.map((g,i)=>`<tr><td class="full" data-l="Gasto">${ia('gastos',i,'n',g.n)}</td><td data-l="Valor mensal">${ia('gastos',i,'v',g.v,'number')}</td><td data-l="% que você paga">${ia('gastos',i,'pct',g.pct===undefined?100:g.pct,'number')}</td><td data-l="Guardado"><input type="checkbox" data-a="gastos" data-i="${i}" data-k="res"${g.res?' checked':''}></td><td class="r" data-l="Sua parte" data-gc="${g.id}"></td><td class="full nl"><button class="x" data-del="gastos:${i}">✕</button></td></tr>`).join('')+'</table>'}
 const CF=[['taxaApp','Taxa do app (R$)'],['diasApp','Validade da taxa (dias)'],['saque','Taxa de saque (%)'],];
 function cfgR(){$('cfgg').innerHTML=CF.map(([k,l])=>`<label>${l}<input type="number" step="0.01" data-cf="${k}" value="${S.cfg[k]}"></label>`).join('')+`<label>Data da última taxa do app<input type="date" data-cf="ultimaTaxa" value="${S.cfg.ultimaTaxa}"></label>`;
 $('hist').innerHTML='<tr><th>Período</th><th class="r">Concluídas</th><th class="r">Líquido</th><th class="r">Guardado</th></tr>'+(S.hist.length?S.hist.map(h=>`<tr><td>${h.mes}</td><td class="r">${h.res.n}/${h.lanc.length}</td><td class="r">${R(h.res.liq)}</td><td class="r">${R(h.res.gua)}</td></tr>`).join(''):'<tr><td colspan="4" class="mut">Nenhum período arquivado ainda.</td></tr>')}
-function all(){$('mes').value=S.per.mes;lancR();cadR();cfgR();cal();summary();save()}
-function light(){save();summary();cal()}
+function all(){$('mes').value=S.per.mes;lancR();cadR();cfgR();cal();summary();hoje();save()}
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dl=list=>list.map(l=>`<div class="drow"><div><b>${esc(dm(l)?dm(l).n:l.nome)}</b><div class="mut">${R(+l.valor||0)} · transporte ${R(lc(l))}</div></div><button class="${l.done?'s':''}" data-t="${l.id}">${l.done?'✓ Concluída':'Concluir'}</button></div>`).join('');
+function hoje(){const h=iso(new Date()),L=S.per.lanc,t=L.filter(l=>l.data===h),nx=L.filter(l=>l.data>h&&!l.done).sort((a,b)=>a.data<b.data?-1:1)[0];
+$('hoje').classList.toggle('hid',!t.length&&!nx);
+$('hoje').innerHTML=t.length?'<h2>Hoje</h2>'+dl(t):nx?'<h2>Próxima diária · '+nx.data.split('-').reverse().join('/')+'</h2>'+dl([nx]):''}
+function light(){save();summary();cal();hoje()}
 function tabs(t){tab=t;if(t==='lanc'){lancR();summary()}['painel','lanc','cad','cfg'].forEach(x=>{$('t-'+x).classList.toggle('hid',x!==t)});document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
 const arr=n=>n==='lanc'?S.per.lanc:S[n];
 document.addEventListener('input',e=>{const t=e.target;
@@ -145,6 +182,7 @@ else if(t.dataset.a){const o=arr(t.dataset.a)[t.dataset.i],k=t.dataset.k;o[k]=t.
 if(k==='dia'&&t.dataset.a==='lanc'){const m=dm(o);if(m){o.valor=m.t;o.nome=m.n;o.plano=m.plano}lancR()}if(k==='done')lancR();light()}});
 document.addEventListener('click',e=>{const t=e.target,c=t.closest('[data-t]');
 if(t.dataset.tab)return tabs(t.dataset.tab);
+if(t.dataset.neg!==undefined){const l=S.per.lanc[t.dataset.neg];l.aj=-(+l.aj||0);lancR();return light()}
 if(t.dataset.del){const[a,i]=t.dataset.del.split(':');arr(a).splice(+i,1);return all()}
 if(t.dataset.add){const a=t.dataset.add;if(a==='pass')S.pass.push({id:uid(),n:'Nova',p:0});if(a==='plano')S.planos.push({id:uid(),n:'Novo plano',c:{}});if(a==='gasto')S.gastos.push({id:uid(),n:'Novo gasto',v:0,pct:100});if(a==='dia')S.dias.push({id:uid(),n:'Nova diária',t:59.74,plano:S.planos[0]?S.planos[0].id:''});return all()}
 if(c){const l=S.per.lanc.find(x=>x.id===c.dataset.t);l.done=!l.done;lancR();return light()}
